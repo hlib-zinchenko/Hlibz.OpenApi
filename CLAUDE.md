@@ -72,7 +72,10 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
 
 `Hlibz.OpenApi.UseCases` (namespace `Hlibz.OpenApi`, depends on Hlibz.UseCases, a minimum, and
 on Hlibz.OpenApi.AspNetCore at the same version): `AddUseCases(configure?)` adds
-`Internal/DescribedRules` (each `IDescribedRule`'s `RuleDescription` as an `IOpenApiRule`) as an
+`Internal/DescribedRules` (each `IDescribedRule`'s `RuleDescription` as an `IOpenApiRule`; its
+`Keywords` through `Internal/RuleKeywords`: `x-` ones as extensions, the ones `OpenApiSchema`
+models into their properties, any other throws, since Microsoft.OpenApi writes
+`UnrecognizedKeywords` wrapped in an `unrecognizedKeywords` object) as an
 `AddOpenApiRules` source, and `Internal/UseCaseResponsesOperationTransformer` a `400`
 (`UseCaseOpenApiOptions`) on operations whose handler method takes a use case handler whose use
 case `IUseCaseCatalog` says can fail validation, plus a response per status code of the ambient

@@ -28,8 +28,8 @@ internal static class DescribedRules
 
 /// <summary>
 /// One rule's <see cref="RuleDescription"/>, written into a schema: its keywords where JSON Schema
-/// has them, and its sentences through <see cref="RuleText.Add"/> (<c>description</c> and
-/// <c>x-rules</c>).
+/// has them, its other <see cref="RuleDescription.Keywords"/> through <see cref="RuleKeywords"/>,
+/// and its sentences through <see cref="RuleText.Add"/> (<c>description</c> and <c>x-rules</c>).
 /// </summary>
 /// <param name="Description">The rule's description.</param>
 internal sealed record DescribedRule(RuleDescription Description) : IOpenApiRule
@@ -53,6 +53,11 @@ internal sealed record DescribedRule(RuleDescription Description) : IOpenApiRule
         if (rule.NotConst is { } value)
         {
             schema.Not = new OpenApiSchema { Const = Constant(value) };
+        }
+
+        foreach ((string keyword, JsonNode? keywordValue) in rule.Keywords)
+        {
+            RuleKeywords.Write(schema, keyword, keywordValue);
         }
 
         foreach (string text in rule.Texts)

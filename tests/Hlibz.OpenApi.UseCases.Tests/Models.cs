@@ -144,3 +144,53 @@ internal sealed class PassingFilter : IUseCaseFilter
 {
     public ValueTask<Result> InvokeAsync(UseCaseContext context, UseCaseFilterDelegate next) => next(context);
 }
+
+/// <summary>A rule given as raw JSON Schema keywords (<see cref="RuleDescription.Keywords"/>).</summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
+public sealed class KeywordsAttribute(string json) : ValidationAttribute, IDescribedRule
+{
+    public string Json { get; } = json;
+
+    public override bool IsValid(object? value) => true;
+
+    public void Describe(RuleDescription rule)
+    {
+        foreach ((string keyword, JsonNode? value) in JsonNode.Parse(Json)!.AsObject())
+        {
+            rule.Keywords[keyword] = value?.DeepClone();
+        }
+    }
+}
+
+/// <summary>Keywords an extension or a schema property takes.</summary>
+public sealed record BasketCommand(
+    [Keywords("""{ "x-max-custom-lines": 50, "x-limits": { "per_user": 3 } }""")] IReadOnlyList<string> Lines,
+    [Keywords("""{ "multipleOf": 0.05, "minimum": 1 }""")] decimal Amount,
+    [Keywords("""{ "enum": ["EUR", "USD"], "format": "iso-4217" }""")] string Currency,
+    [Keywords("""{ "const": "card" }""")] string Method,
+    [Keywords("""{ "deprecated": true }""")] string? Coupon) : IUseCase;
+
+internal sealed class BasketCommandHandler : IUseCaseHandler<BasketCommand>
+{
+    public Task<Result> HandleAsync(BasketCommand useCase, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result.Success());
+}
+
+/// <summary>A keyword Microsoft.OpenApi can't write.</summary>
+public sealed record TagItemsCommand(
+    [Keywords("""{ "contains": { "const": "new" } }""")] IReadOnlyList<string> Tags) : IUseCase;
+
+internal sealed class TagItemsCommandHandler : IUseCaseHandler<TagItemsCommand>
+{
+    public Task<Result> HandleAsync(TagItemsCommand useCase, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result.Success());
+}
+
+/// <summary>A keyword with a value that doesn't fit it.</summary>
+public sealed record PageCommand([Keywords("""{ "maxItems": "ten" }""")] IReadOnlyList<string> Items) : IUseCase;
+
+internal sealed class PageCommandHandler : IUseCaseHandler<PageCommand>
+{
+    public Task<Result> HandleAsync(PageCommand useCase, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result.Success());
+}

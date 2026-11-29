@@ -199,6 +199,60 @@ public sealed class UseCaseOpenApiTests
         Assert.Equal("uri", schema.Property("site").GetProperty("format").GetString());
     }
 
+    [Fact]
+    public async Task BodyProperty_WithExtensionKeywords_WritesThemAsExtensions()
+    {
+        JsonElement document = await TestApp.DocumentAsync(options => options.AddUseCases(), MapBasket);
+
+        JsonElement lines = document.Schema("BasketCommand").Property("lines");
+        Assert.Equal(50, lines.GetProperty("x-max-custom-lines").GetInt32());
+        Assert.Equal(3, lines.GetProperty("x-limits").GetProperty("per_user").GetInt32());
+        Assert.False(lines.TryGetProperty("unrecognizedKeywords", out _));
+    }
+
+    [Fact]
+    public async Task BodyProperty_WithModeledKeywords_WritesThemInline()
+    {
+        JsonElement document = await TestApp.DocumentAsync(options => options.AddUseCases(), MapBasket);
+        JsonElement schema = document.Schema("BasketCommand");
+
+        Assert.Equal(0.05m, schema.Property("amount").GetProperty("multipleOf").GetDecimal());
+        Assert.Equal(1, schema.Property("amount").GetProperty("minimum").GetInt32());
+        Assert.Equal(["EUR", "USD"], schema.Property("currency").GetProperty("enum").Strings());
+        Assert.Equal("iso-4217", schema.Property("currency").GetProperty("format").GetString());
+        Assert.Equal("card", schema.Property("method").GetProperty("const").GetString());
+        Assert.True(schema.Property("coupon").GetProperty("deprecated").GetBoolean());
+    }
+
+    [Fact]
+    public async Task BodyProperty_WithKeywordOpenApiCannotWrite_Throws()
+    {
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            TestApp.DocumentAsync(
+                options => options.AddUseCases(),
+                app => app.MapPost(
+                    "tags",
+                    async (TagItemsCommand command, [FromServices] IUseCaseHandler<TagItemsCommand> handler) =>
+                        (await handler.HandleAsync(command)).ToHttpResult())));
+
+        Assert.Contains("'contains'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("x-", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BodyProperty_WithKeywordValueOfWrongType_Throws()
+    {
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            TestApp.DocumentAsync(
+                options => options.AddUseCases(),
+                app => app.MapPost(
+                    "pages",
+                    async (PageCommand command, [FromServices] IUseCaseHandler<PageCommand> handler) =>
+                        (await handler.HandleAsync(command)).ToHttpResult())));
+
+        Assert.Equal("A rule's keyword 'maxItems' must be an integer, not \"ten\".", exception.Message);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -287,6 +341,12 @@ public sealed class UseCaseOpenApiTests
         Assert.True(responses.TryGetProperty("412", out _));
         Assert.False(responses.TryGetProperty("409", out _));
     }
+
+    private static void MapBasket(WebApplication app) =>
+        app.MapPost(
+            "basket",
+            async (BasketCommand command, [FromServices] IUseCaseHandler<BasketCommand> handler) =>
+                (await handler.HandleAsync(command)).ToHttpResult());
 
     private static void MapSignUp(WebApplication app) => _ = MapSignUp((IEndpointRouteBuilder)app);
 

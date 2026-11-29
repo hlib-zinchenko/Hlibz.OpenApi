@@ -511,7 +511,14 @@ app.MapPost("cities", async (CreateCityCommand command, ICreateCityCommandHandle
   parameter, parameter or type it sits on. `AddUseCases()` turns on
   [`AddOpenApiRules()`](#self-describing-validation-rules) with them as a source, so they are
   written exactly as `IOpenApiRule`s are, and DataAnnotations on positional record parameters,
-  the usual way to write a use case, are published too.
+  the usual way to write a use case, are published too. A rule's other keywords
+  (`RuleDescription.Keywords`) are written too: an `x-` keyword as an extension
+  (`x-max-custom-costs: 50`, for a limit JSON Schema can't state), and `format`, `multipleOf`,
+  `const`, `enum`, `minProperties`, `maxProperties`, `dependentRequired`, `readOnly`, `writeOnly`
+  and `deprecated` into the schema, like the keywords `RuleDescription` has properties for. Any
+  other keyword (`contains`, `if`, `propertyNames`, ...) fails the document: Microsoft.OpenApi
+  has no property for it and writes the rest inside an `unrecognizedKeywords` object, which no
+  JSON Schema reader understands. Hlibz.UseCases.Mcp writes every keyword into tool schemas.
 - **The `400`.** An operation whose handler takes the handler of a use case that can fail
   validation (its own interface or `IUseCaseHandler<...>`, as the use case catalog says) gets a
   `400` with `HttpValidationProblemDetails`, or the `ValidationResponseType` you set, such as
