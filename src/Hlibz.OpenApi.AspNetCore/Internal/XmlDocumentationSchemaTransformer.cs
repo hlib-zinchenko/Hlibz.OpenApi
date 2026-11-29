@@ -1,5 +1,7 @@
 using System.Reflection;
 
+using Hlibz.XmlDocs;
+
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Hlibz.OpenApi.Internal;
@@ -11,6 +13,8 @@ namespace Hlibz.OpenApi.Internal;
 /// enum's value summaries as <see cref="EnumValueDescriptions.ExtensionName"/>.
 /// </summary>
 /// <remarks>
+/// An explicit <c>[Description]</c> (on the type, the property or a record's constructor parameter)
+/// wins over the summary, and is written the same way.
 /// It replaces whatever description is there (Microsoft.AspNetCore.OpenApi's generator writes one
 /// for public types, with line breaks and crefs as types), keeping the rule text
 /// <see cref="OpenApiRuleSchemaTransformer"/> appended, so it may be registered before or after it.
@@ -34,7 +38,7 @@ internal sealed class XmlDocumentationSchemaTransformer : IOpenApiSchemaTransfor
         // property's or parameter's own description is for.
         if ((context.JsonPropertyInfo is null || reference)
             && !IsRequestParameter(context)
-            && XmlDocumentation.TypeSummary(type) is { } typeSummary)
+            && (DescriptionAttributes.Text(type) ?? XmlDocumentation.TypeSummary(type)) is { } typeSummary)
         {
             schema.Description = WithRules(typeSummary, RuleText.Read(schema));
         }
@@ -49,7 +53,8 @@ internal sealed class XmlDocumentationSchemaTransformer : IOpenApiSchemaTransfor
         }
 
         if (context.JsonPropertyInfo?.AttributeProvider is not PropertyInfo property
-            || XmlDocumentation.PropertySummary(property) is not { } summary)
+            || (DescriptionAttributes.Text(property, context.JsonPropertyInfo.AssociatedParameter?.AttributeProvider)
+                ?? XmlDocumentation.PropertySummary(property)) is not { } summary)
         {
             return Task.CompletedTask;
         }

@@ -1,5 +1,7 @@
 using System.Reflection;
 
+using Hlibz.XmlDocs;
+
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 
@@ -7,7 +9,7 @@ namespace Hlibz.OpenApi.Internal;
 
 /// <summary>
 /// Publishes the <c>&lt;summary&gt;</c> of each <c>[AsParameters]</c> property as its parameter's
-/// description, keeping the rule text <see cref="OpenApiRuleParameterOperationTransformer"/> moved
+/// description (its <c>[Description]</c> when it has one), keeping the rule text <see cref="OpenApiRuleParameterOperationTransformer"/> moved
 /// there, so it may be registered before or after it.
 /// </summary>
 internal sealed class XmlDocumentationParameterOperationTransformer : IOpenApiOperationTransformer
@@ -25,7 +27,8 @@ internal sealed class XmlDocumentationParameterOperationTransformer : IOpenApiOp
         foreach (ApiParameterDescription description in context.Description.ParameterDescriptions)
         {
             if (FindProperty(description.ParameterDescriptor) is not { } property
-                || XmlDocumentation.PropertySummary(property) is not { } summary)
+                || (DescriptionAttributes.Text(property, ParameterInfo(description.ParameterDescriptor))
+                    ?? XmlDocumentation.PropertySummary(property)) is not { } summary)
             {
                 continue;
             }
@@ -42,6 +45,9 @@ internal sealed class XmlDocumentationParameterOperationTransformer : IOpenApiOp
 
         return Task.CompletedTask;
     }
+
+    private static ParameterInfo? ParameterInfo(Microsoft.AspNetCore.Mvc.Abstractions.ParameterDescriptor? descriptor) =>
+        (descriptor as IParameterInfoParameterDescriptor)?.ParameterInfo;
 
     /// <summary>
     /// The property an <c>[AsParameters]</c> parameter is bound to: ASP.NET Core surfaces it as a

@@ -1,3 +1,5 @@
+using Hlibz.XmlDocs;
+
 namespace Hlibz.OpenApi.Internal;
 
 /// <summary>
@@ -82,23 +84,6 @@ internal sealed class DescriptionCleanupDocumentTransformer(IReadOnlyList<string
         }
     }
 
-    private string? Strip(string? description)
-    {
-        if (string.IsNullOrEmpty(description))
-        {
-            return description;
-        }
-
-        foreach (string prefix in prefixes)
-        {
-            if (description.Length > prefix.Length
-                && description.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return char.ToUpperInvariant(description[prefix.Length])
-                       + description[(prefix.Length + 1)..];
-            }
-        }
-
-        return description;
-    }
+    private string? Strip(string? description) =>
+        string.IsNullOrEmpty(description) ? description : AccessorWording.Strip(description, prefixes);
 }

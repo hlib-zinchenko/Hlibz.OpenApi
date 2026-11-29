@@ -27,11 +27,14 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
   properties only (checked on both target frameworks).
   A property whose schema will become a `$ref` gets its rule text in `x-ref-description` only, and
   its rules parked under `PendingRulesKey`.
-- `AddXmlDocumentation()`: `Internal/XmlDocumentation` reads `<summary>`s (and a record's
+- `AddXmlDocumentation()`: Hlibz.XmlDocs' `XmlDocumentation` (its own repo, a minimum; shared
+  with Hlibz.XmlDocs.AI so MCP tool schemas say the same) reads `<summary>`s (and a record's
   `<param>`s, for its positional properties) from the XML file next to each assembly at runtime,
   flattened to one line; ported from Lighthouse because Microsoft.AspNetCore.OpenApi's generator
   skips other assemblies, writes crefs with their member's type and keeps
-  line breaks. It *replaces* descriptions (the generator's), re-appending the rule text already
+  line breaks. An explicit `[Description]` (type, property, record constructor parameter,
+  `[AsParameters]` property: `Internal/DescriptionAttributes`) wins over the summary and is
+  written the same way. It *replaces* descriptions (the generator's), re-appending the rule text already
   there (`x-rules`, or the parked rules of a would-be `$ref`), so its order against
   `AddOpenApiRules()` doesn't matter; a property that will be a `$ref` gets its summary in
   `x-ref-description`. Operations are left alone, and so is the type summary on a path, query or
@@ -60,7 +63,7 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
   `IProblemDetailsService` (problem+json) or not (plain JSON: tested). A declared `400` wins for
   its content type: one without that content type (a typed error's `application/json`, which
   `WithResultResponses()` documents before transformers run) gets the body added beside it.
-- `AddDescriptionCleanup()`: a *document* transformer (runs last, after XML comments and `$ref`
+- `AddDescriptionCleanup()`: `AccessorWording.Strip` (Hlibz.XmlDocs) as a *document* transformer (runs last, after XML comments and `$ref`
   descriptions are in place); schemas and parameters only, never operation text.
 - `services.AddOpenApiDocuments(definitions, addOpenApi, configure)`: one document per group.
 
@@ -184,6 +187,8 @@ Dependabot ignores it. Shared NuGet metadata and `Version` live in
 is the full documentation; keep them in step when an API changes.
 
 ## Releasing
+
+Hlibz.XmlDocs releases from its own repository, first: CI here restores it from nuget.org.
 
 1. Set `Version` in `Directory.Build.props`, commit, then push the tag `vX.Y.Z`.
 2. The user approves the `release` environment run.

@@ -197,47 +197,31 @@ public sealed class XmlDocumentationTests
     }
 
     [Fact]
-    public void DocumentationPath_WithLocation_IsNextToAssembly()
+    public async Task AddXmlDocumentation_DescriptionAttribute_WinsOverSummary()
     {
-        string location = Path.Combine("app", "lib", "Domain.dll");
+        JsonElement document = await StartAsync(options => options.AddXmlDocumentation());
 
-        string path = XmlDocumentation.DocumentationPath(location, "Domain", "base");
-
-        Assert.Equal(Path.Combine("app", "lib", "Domain.xml"), path);
+        JsonElement described = document.Schema("Described");
+        Assert.Equal("The described type.", described.GetProperty("description").GetString());
+        JsonElement properties = described.GetProperty("properties");
+        Assert.Equal("The described property.", properties.GetProperty("text").GetProperty("description").GetString());
+        Assert.Equal("The described paint.", ReferenceDescription(properties.GetProperty("paint")));
+        Assert.Equal(
+            "The described name.",
+            document.Schema("DescribedRecord").GetProperty("properties").GetProperty("name").GetProperty("description").GetString());
+        Assert.Equal(
+            "The described parameter.",
+            document.Operation("/described").Parameter("Page").GetProperty("description").GetString());
     }
 
     [Fact]
-    public void DocumentationPath_InSingleFileApp_IsInAppDirectory()
+    public async Task AddXmlDocumentation_DescriptionAttributeOnRecordParameter_WinsOverParam()
     {
-        string path = XmlDocumentation.DocumentationPath(string.Empty, "Domain", Path.Combine("app", "bin"));
+        JsonElement document = await StartAsync(options => options.AddXmlDocumentation());
 
-        Assert.Equal(Path.Combine("app", "bin", "Domain.xml"), path);
-    }
-
-    [Fact]
-    public void DocumentedMembers_AdjacentMembersAmongMethods_ReadsTypesPropertiesAndFields()
-    {
-        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xml");
-        const string Xml = "<doc><members>"
-                           + "<member name=\"T:A\"><summary>a</summary></member>"
-                           + "<member name=\"M:A.Run\"><summary>run</summary></member>"
-                           + "<member name=\"P:A.B\"><summary>b</summary></member>"
-                           + "<member name=\"P:A.C\"><summary>c</summary></member>"
-                           + "<member name=\"F:A.D\"/>"
-                           + "<member name=\"T:E\"/>"
-                           + "</members></doc>";
-        File.WriteAllText(path, Xml);
-        try
-        {
-            string?[] names =
-                [.. XmlDocumentation.DocumentedMembers(path).Select(member => member.Attribute("name")?.Value)];
-
-            Assert.Equal(["T:A", "P:A.B", "P:A.C", "F:A.D", "T:E"], names);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        Assert.Equal(
+            "The described code.",
+            document.Schema("DescribedRecord").GetProperty("properties").GetProperty("code").GetProperty("description").GetString());
     }
 
     /// <summary>
@@ -270,6 +254,8 @@ public sealed class XmlDocumentationTests
                 app.MapGet("bearer", () => TypedResults.Ok(new BearerSecurityOptions()));
                 app.MapGet("wings", () => TypedResults.Ok(new Wings(new WingId(1))));
                 app.MapGet("views", (View view) => TypedResults.Ok(new Paint()));
+                app.MapGet("described", ([AsParameters] DescribedQuery query) => TypedResults.Ok(new Described()));
+                app.MapPost("described", (DescribedRecord body) => TypedResults.NoContent());
             });
         return await client.GetDocumentAsync();
     }
@@ -370,4 +356,31 @@ internal enum Beds
 
     /// <summary>One double bed.</summary>
     Double = 2,
+}
+
+/// <summary>The XML text of a type, which loses.</summary>
+[System.ComponentModel.Description("The described type.")]
+internal sealed class Described
+{
+    /// <summary>Gets the XML text, which loses.</summary>
+    [System.ComponentModel.Description("The described property.")]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>Gets the XML text of a reference, which loses.</summary>
+    [System.ComponentModel.Description("The described paint.")]
+    public Paint? Paint { get; set; }
+}
+
+/// <summary>A record.</summary>
+/// <param name="Name">The XML text, which loses.</param>
+/// <param name="Code">The XML text of a parameter, which loses.</param>
+internal sealed record DescribedRecord(
+    [property: System.ComponentModel.Description("The described name.")] string Name,
+    [System.ComponentModel.Description("The described code.")] string Code);
+
+internal sealed class DescribedQuery
+{
+    /// <summary>Gets the XML text, which loses.</summary>
+    [System.ComponentModel.Description("The described parameter.")]
+    public int? Page { get; set; }
 }

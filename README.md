@@ -113,6 +113,9 @@ On a real API it misses a lot:
   value is listed, an undocumented one with an empty description, because ReDoc shows this list
   in place of `enum`. An enum with no value summaries gets none.
 - `<remarks>` are never read by it.
+- An explicit `[Description]` wins over the summary: on a type, a property, a record's constructor
+  parameter or an `[AsParameters]` property, its text is the description (rule text still goes
+  after it). Use it where readers need other words than the code's developers.
 - It replaces the generator's descriptions wherever it has a summary, so both can be on. The
   generator still writes each operation's summary and description from its handler method's
   `<summary>` and `<remarks>` (a method, not a lambda, and not `private`);
@@ -120,6 +123,9 @@ On a real API it misses a lot:
   [Hlibz.MinimalApi.Endpoints](https://www.nuget.org/packages/Hlibz.MinimalApi.Endpoints) describe
   their operations themselves.)
 - The rule text `AddOpenApiRules()` writes stays after the summary, whichever is registered first.
+- The reader is [Hlibz.XmlDocs](https://github.com/hlib-zinchenko/Hlibz.XmlDocs), which
+  [Hlibz.XmlDocs.AI](https://www.nuget.org/packages/Hlibz.XmlDocs.AI) also uses for MCP tool and
+  AI function schemas: a property is described in the same words in both.
 
 To describe types from NuGet packages too (an error body from a shared package, say), have the
 build copy each package's XML file next to its DLL, in the app's project. `dotnet publish`
@@ -361,7 +367,8 @@ parameter descriptions:
 | Gets or sets a value indicating whether the order is paid. | Whether the order is paid. |
 
 Operation summaries are left alone ("Gets the order." is a fine sentence for an endpoint). The
-wording it removes is a list you can change:
+wording it removes is a list you can change (it starts as Hlibz.XmlDocs'
+`AccessorWording.DefaultPrefixes`, which MCP tool schemas strip too):
 
 ```csharp
 options.AddDescriptionCleanup(cleanup => cleanup.Prefixes.Add("Represents "));

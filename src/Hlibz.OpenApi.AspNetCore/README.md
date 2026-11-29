@@ -35,7 +35,10 @@ IReadOnlyList<OpenApiDocumentDefinition> documents = builder.Services.AddOpenApi
 
 `AddXmlDocumentation()` reads the XML file next to each assembly at runtime, so turn on
 `GenerateDocumentationFile` in every project whose types you want described, and
-`CopyDocumentationFilesFromPackages` in the app for types from NuGet packages. To keep IDs as
+`CopyDocumentationFilesFromPackages` in the app for types from NuGet packages. An explicit
+`[Description]` wins over the summary. The reader is
+[Hlibz.XmlDocs](https://www.nuget.org/packages/Hlibz.XmlDocs), which MCP tool schemas can share
+([Hlibz.XmlDocs.AI](https://www.nuget.org/packages/Hlibz.XmlDocs.AI)). To keep IDs as
 named components for existing clients: `AddStronglyTypedIds(ids => ids.AsComponents = true)`.
 
 Trimming- and AOT-compatible. The document is built again on every request, so cache it:

@@ -3,6 +3,11 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     </PropertyGroup>
     <ItemGroup>
+        <!--
+            Hlibz.OpenApi.AspNetCore: the XML documentation reader AddXmlDocumentation() uses. A
+            minimum, packed as ">=".
+        -->
+        <PackageVersion Include="Hlibz.XmlDocs" Version="1.0.0-preview.1" />
         <!-- Hlibz.OpenApi.UseCases: the use cases it publishes. A minimum, packed as ">=". -->
         <PackageVersion Include="Hlibz.UseCases" Version="2.0.0-preview.2" />
         <!-- Hlibz.OpenApi.Paging: the attribute it describes. A minimum, packed as ">=". -->
