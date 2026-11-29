@@ -66,13 +66,19 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
 - `AddDescriptionCleanup()`: `AccessorWording.Strip` (Hlibz.XmlDocs) as a *document* transformer (runs last, after XML comments and `$ref`
   descriptions are in place); schemas and parameters only, never operation text.
 - `services.AddOpenApiDocuments(definitions, addOpenApi, configure)`: one document per group.
+- `OpenApiDocumentGeneration.IsRunning`: the entry assembly is `GetDocument.Insider`, the
+  build-time document tool, which runs the code after `Build()` too (apps skip their database
+  setup behind it).
 
 `Hlibz.OpenApi.UseCases` (namespace `Hlibz.OpenApi`, depends on Hlibz.UseCases, a minimum, and
 on Hlibz.OpenApi.AspNetCore at the same version): `AddUseCases(configure?)` adds
 `Internal/DescribedRules` (each `IDescribedRule`'s `RuleDescription` as an `IOpenApiRule`) as an
-`AddOpenApiRules` source, and `Internal/UseCaseValidationOperationTransformer` a `400`
+`AddOpenApiRules` source, and `Internal/UseCaseResponsesOperationTransformer` a `400`
 (`UseCaseOpenApiOptions`) on operations whose handler method takes a use case handler whose use
-case `IUseCaseCatalog` says can fail validation (matched against `UseCaseDescriptor.HandlerType`,
+case `IUseCaseCatalog` says can fail validation, plus a response per status code of the ambient
+errors its filters declare (`IUseCaseCatalog.ErrorsOf` minus the error set and
+`ValidationFailed`; `UseCaseOpenApiOptions.StatusCodeOf`, Hlibz.Results.AspNetCore's defaults,
+since this package doesn't reference it; `ErrorResponseType`) (matched against `UseCaseDescriptor.HandlerType`,
 no `GetInterfaces`, so it stays trimming-safe). It was a proof of concept in the Hlibz.UseCases
 repository first. Its tests (`tests/Hlibz.OpenApi.UseCases.Tests`) reference Hlibz.UseCases
 directly, so its generator registers their use cases. All three packages release

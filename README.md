@@ -139,7 +139,11 @@ then ships them as well:
 
 DataAnnotations' own attributes (`[Required]`, `[MaxLength]`, `[Range]`, `[RegularExpression]`)
 already reach the schema. A custom `ValidationAttribute` doesn't: the API enforces it, but the
-document never mentions it. Implement `IOpenApiRule` and the attribute describes itself:
+document never mentions it. Implement `IOpenApiRule` and the attribute describes itself.
+(With Hlibz.UseCases, implement its `IDescribedRule` instead: the same rule then reaches MCP
+tool schemas too, through Hlibz.UseCases.Mcp, and [`AddUseCases()`](#use-cases) writes it here
+exactly as an `IOpenApiRule`. `IOpenApiRule` is for an app whose rules only an OpenAPI document
+publishes.)
 
 ```csharp
 public sealed class StrongPasswordAttribute : ValidationAttribute, IOpenApiRule
@@ -514,6 +518,12 @@ app.MapPost("cities", async (CreateCityCommand command, ICreateCityCommandHandle
   Hlibz.Results' `ErrorResponse`. One that already documents a `400` keeps its own: with
   Hlibz.Results, a typed error's `400` lists `validation_failed` already
   ([`AddResults()`](#typed-errors)).
+- **The filters' errors.** A filter registered with the ambient errors it can fail a use case
+  with (`AddUseCaseFilter<TFilter>(errors)`, `AddConcurrencyConflictFilter()`) adds a response
+  per status code they go out with to that use case's operations (`409` for
+  `concurrency_conflict`), with the `ErrorResponseType` you set (`ValidationResponseType` by
+  default), unless the operation documents that status already. `StatusCodeOf` maps a result
+  status to its HTTP code: Hlibz.Results.AspNetCore's defaults, unless you changed them.
 - **Only the HTTP contract is described.** A use case's rules reach the document on types the
   endpoint binds: bind the use case itself (as the body, or with `[AsParameters]`), or give it a
   record that is also the body (`UpdateCityCommand(int Id, CityChanges Changes)`).
@@ -577,8 +587,10 @@ major) and set where they go:
 
 - Each document becomes `{Assembly}_{name}.json`; the sample's are the same JSON its
   `/openapi/{name}.json` serves, `AddOpenApiDocuments` and `AddXmlDocumentation()` included.
-- It runs the app's `Main` until `builder.Build()`, then stops it: code before `Build()` runs
-  (keep it free of what only exists in production, such as secrets), no server starts.
+- It runs the app's `Main`, builds the host and reads the documents from its services; no server
+  listens. Code before `Build()` runs (keep it free of what only exists in production, such as
+  secrets), and so may code after it: skip what needs the real environment (a database
+  migration, say) behind `OpenApiDocumentGeneration.IsRunning`.
 - Only a project with one target framework writes them on build.
 - Committing them makes an API change show in review, and CI can fail on stale ones with
   `git diff --exit-code` after the build, as this repository does for the sample.

@@ -139,3 +139,8 @@ internal sealed class ChangePlanCommandHandler : IUseCaseHandler<ChangePlanComma
     public Task<Result> HandleAsync(ChangePlanCommand useCase, CancellationToken cancellationToken = default) =>
         Task.FromResult(Result.Success());
 }
+
+internal sealed class PassingFilter : IUseCaseFilter
+{
+    public ValueTask<Result> InvokeAsync(UseCaseContext context, UseCaseFilterDelegate next) => next(context);
+}

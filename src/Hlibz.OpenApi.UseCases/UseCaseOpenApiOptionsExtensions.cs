@@ -16,11 +16,14 @@ public static class UseCaseOpenApiOptionsExtensions
     /// DataAnnotations on record constructor parameters are written too;</item>
     /// <item>a <c>400</c> on every operation whose handler takes a use case handler
     /// (<c>IUseCaseHandler&lt;TUseCase, ...&gt;</c> or its own interface) for a use case that can
-    /// fail validation, unless the operation already documents one.</item>
+    /// fail validation, unless the operation already documents one;</item>
+    /// <item>a response per status code the ambient errors the use case's filters declare go out
+    /// with (<see cref="IUseCaseCatalog.ErrorsOf"/>: <c>409</c> for <c>AddConcurrencyConflictFilter</c>'s
+    /// <see cref="Hlibz.Results.ConcurrencyConflict"/>), unless the operation already documents it.</item>
     /// </list>
     /// </summary>
     /// <param name="options">The document's options.</param>
-    /// <param name="configure">Configures the <c>400</c>.</param>
+    /// <param name="configure">Configures the <c>400</c> and the filters' responses.</param>
     /// <returns>The same <paramref name="options"/>, for chaining.</returns>
     /// <remarks>
     /// A use case's rules reach the document only on types that are part of the HTTP contract:
@@ -35,12 +38,10 @@ public static class UseCaseOpenApiOptionsExtensions
         UseCaseOpenApiOptions settings = new();
         configure?.Invoke(settings);
         ArgumentNullException.ThrowIfNull(settings.ValidationResponseType);
+        ArgumentNullException.ThrowIfNull(settings.StatusCodeOf);
 
         return options
             .AddOpenApiRules(static rules => rules.Sources.Add(DescribedRules.For))
-            .AddOperationTransformer(new UseCaseValidationOperationTransformer(
-                settings.ValidationResponseType,
-                settings.ValidationContentType,
-                settings.ValidationDescription));
+            .AddOperationTransformer(new UseCaseResponsesOperationTransformer(settings));
     }
 }

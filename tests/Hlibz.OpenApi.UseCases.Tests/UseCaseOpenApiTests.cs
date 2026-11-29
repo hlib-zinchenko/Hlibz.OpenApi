@@ -218,6 +218,76 @@ public sealed class UseCaseOpenApiTests
         Assert.Contains("Only to a plan you can pay for.", description, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Operation_WithFilterDeclaringConflict_Documents409()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases(useCases => useCases.ValidationResponseType = typeof(ErrorResponse)),
+            MapSignUp,
+            services => services.AddConcurrencyConflictFilter(static _ => false));
+
+        JsonElement response = document.Operation("/sign-up", "post").GetProperty("responses").GetProperty("409");
+        Assert.Contains("`concurrency_conflict`", response.GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.Equal(
+            "#/components/schemas/ErrorResponse",
+            response.GetProperty("content").GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
+    public async Task Operation_WithFilterDeclaringErrorForOtherUseCases_DocumentsNothing()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases(),
+            MapSignUp,
+            services => services.AddUseCaseFilter<PassingFilter>(useCase =>
+                useCase.UseCaseType == typeof(HelloQuery) ? [typeof(Forbidden)] : []));
+
+        Assert.False(document.Operation("/sign-up", "post").GetProperty("responses").TryGetProperty("403", out _));
+    }
+
+    [Fact]
+    public async Task Operation_WithFilterErrorOnUseCaseWithoutRules_DocumentsItWithout400()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases(),
+            app => app.MapGet(
+                "hello",
+                async (string? name, [FromServices] IUseCaseHandler<HelloQuery, string> handler) =>
+                    (await handler.HandleAsync(new HelloQuery(name))).ToHttpResult()),
+            services => services.AddUseCaseFilter<PassingFilter>(_ => [typeof(Forbidden)]));
+
+        JsonElement responses = document.Operation("/hello", "get").GetProperty("responses");
+        Assert.True(responses.TryGetProperty("403", out _));
+        Assert.False(responses.TryGetProperty("400", out _));
+    }
+
+    [Fact]
+    public async Task Operation_WithDeclared409_KeepsIt()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases(),
+            app => MapSignUp((IEndpointRouteBuilder)app).ProducesProblem(StatusCodes.Status409Conflict),
+            services => services.AddConcurrencyConflictFilter(static _ => false));
+
+        JsonElement content = document.Operation("/sign-up", "post").GetProperty("responses").GetProperty("409").GetProperty("content");
+        Assert.True(content.TryGetProperty("application/problem+json", out _));
+        Assert.False(content.TryGetProperty("application/json", out _));
+    }
+
+    [Fact]
+    public async Task Operation_WithRemappedStatus_DocumentsFilterErrorThere()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases(useCases => useCases.StatusCodeOf = status =>
+                status == ResultStatus.Conflict ? StatusCodes.Status412PreconditionFailed : UseCaseOpenApiOptions.DefaultStatusCodeOf(status)),
+            MapSignUp,
+            services => services.AddConcurrencyConflictFilter(static _ => false));
+
+        JsonElement responses = document.Operation("/sign-up", "post").GetProperty("responses");
+        Assert.True(responses.TryGetProperty("412", out _));
+        Assert.False(responses.TryGetProperty("409", out _));
+    }
+
     private static void MapSignUp(WebApplication app) => _ = MapSignUp((IEndpointRouteBuilder)app);
 
     private static RouteHandlerBuilder MapSignUp(IEndpointRouteBuilder app) =>
