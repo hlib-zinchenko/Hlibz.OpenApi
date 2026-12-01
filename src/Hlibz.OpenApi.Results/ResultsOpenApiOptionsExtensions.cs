@@ -16,7 +16,9 @@ public static class ResultsOpenApiOptionsExtensions
     /// them, with a discriminator on <c>code</c>. Such a status code also lists the ambient errors
     /// (<see cref="AmbientError"/>) the app sends with it (<see cref="ResultHttpOptions.StatusCodes"/>),
     /// which any endpoint can answer with: a declared <c>400</c> keeps <c>validation_failed</c>, a
-    /// declared <c>403</c> the authorization gate's <c>forbidden</c>.
+    /// declared <c>403</c> the authorization gate's <c>forbidden</c>. It also says which body the
+    /// document's errors use (<see cref="ErrorBodyOptionsExtensions.UseErrorBody(OpenApiOptions, Func{OpenApiOperationTransformerContext, OpenApiErrorBody?})"/>),
+    /// so <c>AddUseCases()</c> documents its <c>400</c> and its filters' errors with it.
     /// </summary>
     /// <param name="options">The document's options.</param>
     /// <returns>The same <paramref name="options"/>, for chaining.</returns>
@@ -28,6 +30,8 @@ public static class ResultsOpenApiOptionsExtensions
     public static OpenApiOptions AddResults(this OpenApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return options.AddOperationTransformer(new DeclaredErrorsOperationTransformer());
+        return options
+            .UseErrorBody(ResultErrorBodies.Of)
+            .AddOperationTransformer(new DeclaredErrorsOperationTransformer());
     }
 }

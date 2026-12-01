@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hlibz.OpenApi.UseCases.Tests;
 
@@ -285,6 +286,53 @@ public sealed class UseCaseOpenApiTests
         Assert.Equal(
             "#/components/schemas/ErrorResponse",
             response.GetProperty("content").GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
+    public async Task Operation_WithResultsAddedAfter_DocumentsItsErrorBody()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddUseCases().AddResults(),
+            MapSignUp,
+            services => services.AddProblemDetails().AddConcurrencyConflictFilter(static _ => false));
+
+        JsonElement responses = document.Operation("/sign-up", "post").GetProperty("responses");
+        foreach (string status in (string[])["400", "409"])
+        {
+            JsonElement content = responses.GetProperty(status).GetProperty("content");
+            Assert.False(content.TryGetProperty("application/problem+json", out _));
+            Assert.Equal(
+                "#/components/schemas/ErrorResponse",
+                content.GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Operation_WithDocumentErrorBody_DocumentsIt()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.UseErrorBody(typeof(ErrorResponse), "application/vnd.errors+json").AddUseCases(),
+            MapSignUp);
+
+        Assert.Equal(
+            "#/components/schemas/ErrorResponse",
+            document.Operation("/sign-up", "post").GetProperty("responses").GetProperty("400").GetProperty("content")
+                .GetProperty("application/vnd.errors+json").GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
+    public async Task Operation_WithConfiguredResponseAndResults_DocumentsTheConfiguredBody()
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options
+                .AddResults()
+                .AddUseCases(useCases => useCases.ValidationResponseType = typeof(HttpValidationProblemDetails)),
+            MapSignUp);
+
+        Assert.Equal(
+            "#/components/schemas/HttpValidationProblemDetails",
+            document.Operation("/sign-up", "post").GetProperty("responses").GetProperty("400").GetProperty("content")
+                .GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
     }
 
     [Fact]

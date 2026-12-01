@@ -7,13 +7,16 @@ public sealed class UseCaseOpenApiOptions
 {
     /// <summary>
     /// Gets or sets the type of the <c>400</c> body an invalid use case is answered with. Defaults to
-    /// <see cref="HttpValidationProblemDetails"/>; set the one your app writes, such as Hlibz.Results'
-    /// <c>ErrorResponse</c>.
+    /// <see langword="null"/>: the body the document's errors use
+    /// (<see cref="ErrorBodyOptionsExtensions.UseErrorBody(OpenApiOptions, Func{OpenApiOperationTransformerContext, OpenApiErrorBody?})"/>,
+    /// which Hlibz.OpenApi.Results' <c>AddResults()</c> sets to Hlibz.Results' <c>ErrorResponse</c>),
+    /// else <see cref="HttpValidationProblemDetails"/>.
     /// </summary>
-    public Type ValidationResponseType { get; set; } = typeof(HttpValidationProblemDetails);
+    public Type? ValidationResponseType { get; set; }
 
     /// <summary>
     /// Gets or sets the content type of the <c>400</c> body. Defaults to <see langword="null"/>:
+    /// the content type of the document's error body when it is used, else
     /// <c>application/problem+json</c> when the app registers an <c>IProblemDetailsService</c>,
     /// <c>application/json</c> otherwise.
     /// </summary>
@@ -27,7 +30,7 @@ public sealed class UseCaseOpenApiOptions
     /// <summary>
     /// Gets or sets the type of the body the ambient errors filters declare are answered with
     /// (<c>AddUseCaseFilter&lt;TFilter&gt;(errors)</c>, such as <c>409 concurrency_conflict</c>).
-    /// Defaults to <see langword="null"/>: <see cref="ValidationResponseType"/>.
+    /// Defaults to <see langword="null"/>: as <see cref="ValidationResponseType"/>.
     /// </summary>
     public Type? ErrorResponseType { get; set; }
 

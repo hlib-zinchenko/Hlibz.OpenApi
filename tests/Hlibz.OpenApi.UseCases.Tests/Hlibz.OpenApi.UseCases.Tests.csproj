@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hlibz.OpenApi.UseCases\Hlibz.OpenApi.UseCases.csproj" />
+    <!-- AddResults() says which body the document's errors use; AddUseCases() reads it. -->
+    <ProjectReference Include="..\..\src\Hlibz.OpenApi.Results\Hlibz.OpenApi.Results.csproj" />
   </ItemGroup>
 
   <ItemGroup>

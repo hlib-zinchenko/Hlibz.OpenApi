@@ -13,7 +13,8 @@ namespace Hlibz.OpenApi.UseCases.Internal;
 /// each unless the operation already documents that status.
 /// </summary>
 /// <param name="settings">The options.</param>
-internal sealed class UseCaseResponsesOperationTransformer(UseCaseOpenApiOptions settings)
+/// <param name="document">The document's options, for the body its errors use.</param>
+internal sealed class UseCaseResponsesOperationTransformer(UseCaseOpenApiOptions settings, OpenApiOptions document)
     : IOpenApiOperationTransformer
 {
     private const string SchemaIdKey = "x-schema-id";
@@ -34,12 +35,13 @@ internal sealed class UseCaseResponsesOperationTransformer(UseCaseOpenApiOptions
 
         if (useCase.CanFailValidation && operation.Responses?.ContainsKey(ValidationStatusCode) != true)
         {
+            (Type type, string? contentType) = Body(context, settings.ValidationResponseType);
             await AddAsync(
                     operation,
                     context,
                     ValidationStatusCode,
-                    settings.ValidationResponseType,
-                    settings.ValidationContentType,
+                    type,
+                    contentType,
                     settings.ValidationDescription,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -55,12 +57,13 @@ internal sealed class UseCaseResponsesOperationTransformer(UseCaseOpenApiOptions
                 continue;
             }
 
+            (Type type, string? contentType) = Body(context, settings.ErrorResponseType ?? settings.ValidationResponseType);
             await AddAsync(
                     operation,
                     context,
                     key,
-                    settings.ErrorResponseType ?? settings.ValidationResponseType,
-                    settings.ValidationContentType,
+                    type,
+                    contentType,
                     string.Join(" ", status.Select(error => $"{error.Message} (`{error.Code}`)")),
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -145,5 +148,22 @@ internal sealed class UseCaseResponsesOperationTransformer(UseCaseOpenApiOptions
         IDictionary<string, T> result = content ?? new Dictionary<string, T>(StringComparer.Ordinal);
         result[key] = value;
         return result;
+    }
+
+    /// <summary>
+    /// The body and content type of an error response: the configured type, else the document's
+    /// error body, else <see cref="HttpValidationProblemDetails"/>; a <see langword="null"/>
+    /// content type follows <see cref="IProblemDetailsService"/>.
+    /// </summary>
+    private (Type Type, string? ContentType) Body(OpenApiOperationTransformerContext context, Type? configured)
+    {
+        if (configured is not null)
+        {
+            return (configured, settings.ValidationContentType);
+        }
+
+        return document.ErrorBodyOf(context) is { } body
+            ? (body.Type, settings.ValidationContentType ?? body.ContentType)
+            : (typeof(HttpValidationProblemDetails), settings.ValidationContentType);
     }
 }

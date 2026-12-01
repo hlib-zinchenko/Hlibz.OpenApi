@@ -14,7 +14,8 @@ public static class UseCaseOpenApiOptionsExtensions
     /// <see cref="OpenApiRuleOptionsExtensions.AddOpenApiRules(OpenApiOptions)"/> with these rules
     /// as one more source, so they are written exactly as <see cref="IOpenApiRule"/>s are, and
     /// DataAnnotations on record constructor parameters are written too;</item>
-    /// <item>a <c>400</c> on every operation whose handler takes a use case handler
+    /// <item>a <c>400</c>, with the body the document's errors use (<c>AddResults()</c> sets it) or
+    /// <see cref="Microsoft.AspNetCore.Http.HttpValidationProblemDetails"/>, on every operation whose handler takes a use case handler
     /// (<c>IUseCaseHandler&lt;TUseCase, ...&gt;</c> or its own interface) for a use case that can
     /// fail validation, unless the operation already documents one;</item>
     /// <item>a response per status code the ambient errors the use case's filters declare go out
@@ -37,11 +38,10 @@ public static class UseCaseOpenApiOptionsExtensions
 
         UseCaseOpenApiOptions settings = new();
         configure?.Invoke(settings);
-        ArgumentNullException.ThrowIfNull(settings.ValidationResponseType);
         ArgumentNullException.ThrowIfNull(settings.StatusCodeOf);
 
         return options
             .AddOpenApiRules(static rules => rules.Sources.Add(DescribedRules.For))
-            .AddOperationTransformer(new UseCaseResponsesOperationTransformer(settings));
+            .AddOperationTransformer(new UseCaseResponsesOperationTransformer(settings, options));
     }
 }

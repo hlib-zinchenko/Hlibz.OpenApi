@@ -38,6 +38,8 @@ app.MapGroup("api/admin")
 - A handler returning an `IResult` declares its set with `.ProducesErrorSet<TErrorSet>()`
   (Hlibz.Results.AspNetCore), documented the same way.
 - Under `WithResultEnvelopes()` the bodies narrow `ResultEnvelope` instead.
+- Error responses other packages add, such as Hlibz.OpenApi.UseCases' `400`, use the same
+  body, `ErrorResponse` or `ResultEnvelope`.
 - A status code with declared errors also lists the ambient errors (`ValidationFailed`,
   `Unauthorized`, `Forbidden`, `ConcurrencyConflict`, `RateLimited`, `Unavailable`) sent with it,
   since any endpoint can answer with them: a declared `400` keeps `validation_failed`, a declared

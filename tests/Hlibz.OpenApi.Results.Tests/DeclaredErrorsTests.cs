@@ -288,4 +288,44 @@ public sealed class DeclaredErrorsTests
 
         Assert.False(document.Operation("/orders/{id}", "get").GetProperty("responses").TryGetProperty("400", out _));
     }
+
+    [Theory]
+    [InlineData("plain", "ErrorResponse")]
+    [InlineData("envelope", "ResultEnvelope")]
+    [InlineData("default-envelope", "ResultEnvelope")]
+    [InlineData("own-envelope", "none")]
+    [InlineData("always-ok", "none")]
+    public async Task ErrorBodyOf_WithResults_IsTheBodyTheOperationsErrorsGoOutAs(string setup, string expected)
+    {
+        JsonElement document = await TestApp.DocumentAsync(
+            options => options.AddResults().AddOperationTransformer((operation, context, _) =>
+            {
+                operation.Summary = options.ErrorBodyOf(context) is { } body
+                    ? $"{body.Type.Name} {body.ContentType}"
+                    : "none";
+                return Task.CompletedTask;
+            }),
+            app =>
+            {
+                RouteGroupBuilder orders = app.MapGroup("orders");
+                _ = setup == "envelope" ? orders.WithResultEnvelopes() : orders.WithResultResponses();
+                orders.MapPost(string.Empty, Result<OrderDto, PlaceOrderError> () => new OrderEmpty());
+                app.MapGet("plain", () => "ok");
+            },
+            services => services.Configure<ResultHttpOptions>(options =>
+            {
+                options.UseEnvelope = setup is "default-envelope" or "own-envelope" or "always-ok";
+                options.EnvelopeAlwaysOk = setup == "always-ok";
+                if (setup == "own-envelope")
+                {
+                    options.CreateEnvelope = content => new { ok = content.IsSuccess };
+                }
+            }));
+
+        string path = setup == "envelope" ? "/orders" : "/plain";
+        string method = setup == "envelope" ? "post" : "get";
+        Assert.Equal(
+            expected == "none" ? "none" : $"{expected} application/json",
+            document.Operation(path, method).GetProperty("summary").GetString());
+    }
 }

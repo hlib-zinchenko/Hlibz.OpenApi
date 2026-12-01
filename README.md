@@ -469,6 +469,9 @@ app.MapGroup("api/admin")
   declares, its handler's included.
 - **Envelopes.** Under `WithResultEnvelopes()` each body narrows `ResultEnvelope` instead
   (`CountryHasCitiesResultEnvelope`).
+- **Other packages' error responses.** `AddResults()` also says which body the document's
+  errors use (`UseErrorBody`), so [`AddUseCases()`](#use-cases)' `400` and its filters' errors
+  are `ErrorResponse` (or `ResultEnvelope`) too, whichever is added first.
 - **Ambient errors on a shared status code.** Any endpoint can answer with the ambient errors
   (`ValidationFailed`, `Unauthorized`, `Forbidden`, `ConcurrencyConflict`, `RateLimited`,
   `Unavailable`), so a status code with declared errors lists the ones the app sends with it too
@@ -500,7 +503,8 @@ dotnet add package Hlibz.OpenApi.UseCases
 builder.Services.AddUseCases([typeof(CreateCityCommand).Assembly]);
 builder.Services.AddOpenApi("v1", options => options
     .AddXmlDocumentation()
-    .AddUseCases(useCases => useCases.ValidationResponseType = typeof(ErrorResponse)));
+    .AddResults()      // Hlibz.OpenApi.Results: the 400 and the filters' errors use its ErrorResponse
+    .AddUseCases());
 
 app.MapPost("cities", async (CreateCityCommand command, ICreateCityCommandHandler handler) =>
     (await handler.HandleAsync(command)).ToHttpResult());
@@ -521,15 +525,19 @@ app.MapPost("cities", async (CreateCityCommand command, ICreateCityCommandHandle
   JSON Schema reader understands. Hlibz.UseCases.Mcp writes every keyword into tool schemas.
 - **The `400`.** An operation whose handler takes the handler of a use case that can fail
   validation (its own interface or `IUseCaseHandler<...>`, as the use case catalog says) gets a
-  `400` with `HttpValidationProblemDetails`, or the `ValidationResponseType` you set, such as
-  Hlibz.Results' `ErrorResponse`. One that already documents a `400` keeps its own: with
+  `400` with the body the document's errors use: Hlibz.Results' `ErrorResponse` (or
+  `ResultEnvelope`) with [`AddResults()`](#typed-errors), in either order, else
+  `HttpValidationProblemDetails`, unless you set `ValidationResponseType`. Another app sets its
+  own body with `options.UseErrorBody(typeof(MyError))` (Hlibz.OpenApi.AspNetCore), or per
+  operation with a `Func<OpenApiOperationTransformerContext, OpenApiErrorBody?>`. One that
+  already documents a `400` keeps its own: with
   Hlibz.Results, a typed error's `400` lists `validation_failed` already
   ([`AddResults()`](#typed-errors)).
 - **The filters' errors.** A filter registered with the ambient errors it can fail a use case
   with (`AddUseCaseFilter<TFilter>(errors)`, `AddConcurrencyConflictFilter()`) adds a response
   per status code they go out with to that use case's operations (`409` for
-  `concurrency_conflict`), with the `ErrorResponseType` you set (`ValidationResponseType` by
-  default), unless the operation documents that status already. `StatusCodeOf` maps a result
+  `concurrency_conflict`), with the same body as the `400` unless you set `ErrorResponseType`,
+  unless the operation documents that status already. `StatusCodeOf` maps a result
   status to its HTTP code: Hlibz.Results.AspNetCore's defaults, unless you changed them.
 - **Only the HTTP contract is described.** A use case's rules reach the document on types the
   endpoint binds: bind the use case itself (as the body, or with `[AsParameters]`), or give it a

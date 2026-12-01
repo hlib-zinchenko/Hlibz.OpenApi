@@ -65,6 +65,10 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
   `WithResultResponses()` documents before transformers run) gets the body added beside it.
 - `AddDescriptionCleanup()`: `AccessorWording.Strip` (Hlibz.XmlDocs) as a *document* transformer (runs last, after XML comments and `$ref`
   descriptions are in place); schemas and parameters only, never operation text.
+- `UseErrorBody(...)` / `ErrorBodyOf(context)` (`ErrorBodyOptionsExtensions`, `OpenApiErrorBody`):
+  the body a document's operations answer errors with, per `OpenApiOptions` (a
+  `ConditionalWeakTable`, last call wins), read at transform time so registration order doesn't
+  matter: `AddResults()` sets it, `AddUseCases()` reads it; the packages don't reference each other.
 - `services.AddOpenApiDocuments(definitions, addOpenApi, configure)`: one document per group.
 - `OpenApiDocumentGeneration.IsRunning`: the entry assembly is `GetDocument.Insider`, the
   build-time document tool, which runs the code after `Build()` too (apps skip their database
@@ -81,7 +85,9 @@ models into their properties, any other throws, since Microsoft.OpenApi writes
 case `IUseCaseCatalog` says can fail validation, plus a response per status code of the ambient
 errors its filters declare (`IUseCaseCatalog.ErrorsOf` minus the error set and
 `ValidationFailed`; `UseCaseOpenApiOptions.StatusCodeOf`, Hlibz.Results.AspNetCore's defaults,
-since this package doesn't reference it; `ErrorResponseType`) (matched against `UseCaseDescriptor.HandlerType`,
+since this package doesn't reference it; `ErrorResponseType`); the body, unless
+`ValidationResponseType`/`ErrorResponseType` is set, is `ErrorBodyOf(context)` (with its content type) else
+`HttpValidationProblemDetails` (matched against `UseCaseDescriptor.HandlerType`,
 no `GetInterfaces`, so it stays trimming-safe). It was a proof of concept in the Hlibz.UseCases
 repository first. Its tests (`tests/Hlibz.OpenApi.UseCases.Tests`) reference Hlibz.UseCases
 directly, so its generator registers their use cases. All three packages release
@@ -98,7 +104,10 @@ where it meets OpenAPI. Its tests (`tests/Hlibz.OpenApi.Paging.Tests`) reference
 directly, so its generator sees their DTOs.
 
 `Hlibz.OpenApi.Results` (namespace `Hlibz.OpenApi`, depends on Hlibz.Results.AspNetCore 3.x, a
-minimum, and on Hlibz.OpenApi.AspNetCore at the same version): `AddResults()` adds
+minimum, and on Hlibz.OpenApi.AspNetCore at the same version): `AddResults()` sets the document's
+error body (`Internal/ResultErrorBodies`: the `ResponseType` of an endpoint's declared errors, else
+`ErrorResponse`, or `ResultEnvelope` under `UseEnvelope`; none for `CreateEnvelope` or
+`EnvelopeAlwaysOk` envelopes) and adds
 `Internal/DeclaredErrorsOperationTransformer`, which reads the `DeclaredErrorsMetadata` that
 `WithResultResponses()`/`WithResultEnvelopes()` put on an endpoint returning
 `Result<T, TError>` and `ProducesErrorSet<TErrorSet>()` on any endpoint (Hlibz.Results 3.0
@@ -182,7 +191,7 @@ StyleCop + Sonar + `AnalysisMode=All`, warnings as errors; every public member h
 (CS1591 on for `src`). Explicit types, no `var`. Transformers are internal, in `Internal/`; the
 public surface is the `Add...` extensions, their options classes (`OpenApiRuleOptions`,
 `UseCaseOpenApiOptions`, ...), `IOpenApiRule`, `RuleText`,
-`OpenApiRuleAttribute` and `OpenApiDocumentDefinition`. Tests: xUnit v3 on Microsoft Testing
+`OpenApiRuleAttribute`, `OpenApiDocumentDefinition` and `OpenApiErrorBody`. Tests: xUnit v3 on Microsoft Testing
 Platform, named `Subject_WithCondition_ExpectedOutcome`, asserting on the served JSON document.
 
 Targets net11.0 only, from 2.0 (Microsoft.AspNetCore.OpenApi 11, on Microsoft.OpenApi 3.x;

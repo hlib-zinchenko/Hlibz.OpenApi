@@ -19,7 +19,8 @@ using Hlibz.OpenApi;
 builder.Services.AddUseCases([typeof(CreateCityCommand).Assembly]);
 builder.Services.AddOpenApi("v1", options => options
     .AddXmlDocumentation()   // Hlibz.OpenApi.AspNetCore, which this package brings
-    .AddUseCases(useCases => useCases.ValidationResponseType = typeof(ErrorResponse)));
+    .AddResults()            // Hlibz.OpenApi.Results, if the app answers with Hlibz.Results' errors
+    .AddUseCases());
 ```
 
 - Every `IDescribedRule` (a custom validation attribute) and `[RuleSummary]` becomes schema
@@ -28,7 +29,8 @@ builder.Services.AddOpenApi("v1", options => options
 - DataAnnotations on positional record parameters (`record CreateCityCommand([MaxLength(60)] string Name)`)
   are published too: Microsoft.AspNetCore.OpenApi reads properties only.
 - An operation whose handler takes the handler of a use case that can fail validation gets a
-  `400` (`HttpValidationProblemDetails`, or the type you set), unless it documents one already
+  `400` with the body the document's errors use (Hlibz.Results' `ErrorResponse` with
+  `AddResults()`, or `HttpValidationProblemDetails`; `ValidationResponseType` to choose), unless it documents one already
   (with Hlibz.Results, a typed error's `400` lists `validation_failed` already: `AddResults()`).
 
 Rules reach the document only on types the endpoint binds: bind the use case itself, or give it a
