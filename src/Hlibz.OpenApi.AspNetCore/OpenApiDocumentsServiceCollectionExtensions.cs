@@ -7,7 +7,8 @@ public static class OpenApiDocumentsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers one OpenAPI document per definition, each holding only the endpoints of its
-    /// group, and applies <paramref name="configureOptions"/> to all of them.
+    /// group (or every endpoint, <see cref="OpenApiDocumentDefinition.EveryEndpoint"/>), and
+    /// applies <paramref name="configureOptions"/> to all of them.
     /// </summary>
     /// <remarks>
     /// Unlike <c>AddOpenApi(name)</c> on its own, an endpoint with no group name is in none of
@@ -29,7 +30,8 @@ public static class OpenApiDocumentsServiceCollectionExtensions
     /// The documents registered, to hand on, e.g. to ReDoc:
     /// <c>documents.Select(d =&gt; new ReDocDocument(d.Name, d.Title))</c>.
     /// </returns>
-    /// <exception cref="ArgumentException">Two documents share a name.</exception>
+    /// <exception cref="ArgumentException">Two documents share a name, or a document of every
+    /// endpoint names a group.</exception>
     public static IReadOnlyList<OpenApiDocumentDefinition> AddOpenApiDocuments(
         this IServiceCollection services,
         IEnumerable<OpenApiDocumentDefinition> documents,
@@ -52,13 +54,21 @@ public static class OpenApiDocumentsServiceCollectionExtensions
                 nameof(documents));
         }
 
+        if (definitions.FirstOrDefault(document => document is { EveryEndpoint: true, GroupName: not null }) is { } grouped)
+        {
+            throw new ArgumentException(
+                $"The OpenAPI document '{grouped.Name}' holds every endpoint, so it can't also name the group '{grouped.GroupName}'.",
+                nameof(documents));
+        }
+
         foreach (OpenApiDocumentDefinition document in definitions)
         {
             addOpenApi(services, document.Name, options =>
             {
                 string groupName = document.EffectiveGroupName;
-                options.ShouldInclude = description =>
-                    string.Equals(description.GroupName, groupName, StringComparison.Ordinal);
+                options.ShouldInclude = document.EveryEndpoint
+                    ? static _ => true
+                    : description => string.Equals(description.GroupName, groupName, StringComparison.Ordinal);
                 if (document.Title is { } title)
                 {
                     options.AddDocumentTransformer((openApiDocument, _, _) =>

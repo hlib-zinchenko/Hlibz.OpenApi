@@ -24,11 +24,16 @@ builder.Services.AddOpenApi("v1", options => options
     .AddDescriptionCleanup()); // "Gets or sets the name." → "The name."
 ```
 
-Several documents, one per endpoint group (`WithGroupName(...)`), configured once:
+Several documents, one per endpoint group (`WithGroupName(...)`), plus one of every endpoint if
+you like, configured once:
 
 ```csharp
 IReadOnlyList<OpenApiDocumentDefinition> documents = builder.Services.AddOpenApiDocuments(
-    [new("locations", "Locations"), new("locations-admin", "LocationsAdmin", "Locations (Admin)")],
+    [
+        new("locations", "Locations"),
+        new("locations-admin", "LocationsAdmin", "Locations (Admin)"),
+        new("locations-all", Title: "Locations (all)") { EveryEndpoint = true },
+    ],
     (services, name, configure) => services.AddOpenApi(name, configure),
     options => options.AddBearerSecurity());
 ```

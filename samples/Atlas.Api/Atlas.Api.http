@@ -9,6 +9,9 @@ GET {{host}}/openapi/locations.json
 ###
 GET {{host}}/openapi/locations-admin.json
 
+### Both groups in one document (EveryEndpoint)
+GET {{host}}/openapi/locations-all.json
+
 ### Anonymous: no lock in the docs
 GET {{host}}/api/countries
 

@@ -69,7 +69,8 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
   the body a document's operations answer errors with, per `OpenApiOptions` (a
   `ConditionalWeakTable`, last call wins), read at transform time so registration order doesn't
   matter: `AddResults()` sets it, `AddUseCases()` reads it; the packages don't reference each other.
-- `services.AddOpenApiDocuments(definitions, addOpenApi, configure)`: one document per group.
+- `services.AddOpenApiDocuments(definitions, addOpenApi, configure)`: one document per group, or
+  of every endpoint (`OpenApiDocumentDefinition.EveryEndpoint`, no `GroupName`).
 - `OpenApiDocumentGeneration.IsRunning`: the entry assembly is `GetDocument.Insider`, the
   build-time document tool, which runs the code after `Build()` too (apps skip their database
   setup behind it).

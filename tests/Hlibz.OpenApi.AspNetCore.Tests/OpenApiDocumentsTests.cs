@@ -12,6 +12,7 @@ public sealed class OpenApiDocumentsTests
     [
         new("locations", "Locations"),
         new("locations-admin", "LocationsAdmin", "Locations (Admin)"),
+        new("all") { EveryEndpoint = true },
     ];
 
     [Fact]
@@ -24,6 +25,28 @@ public sealed class OpenApiDocumentsTests
 
         Assert.Equal(["/cities"], Paths(locations));
         Assert.Equal(["/admin/cities"], Paths(admin));
+    }
+
+    [Fact]
+    public async Task AddOpenApiDocuments_WithEveryEndpoint_HoldsEveryGroupAndTheUngrouped()
+    {
+        HttpClient client = await StartAsync();
+
+        JsonElement all = await client.GetDocumentAsync("all");
+
+        Assert.Equal(["/admin/cities", "/cities", "/ungrouped"], Paths(all).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AddOpenApiDocuments_WithEveryEndpointAndGroupName_Throws()
+    {
+        ServiceCollection services = new();
+
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => services.AddOpenApiDocuments(
+            [new("all", "Locations") { EveryEndpoint = true }],
+            (collection, name, configure) => collection.AddOpenApi(name, configure)));
+
+        Assert.Contains("'all'", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

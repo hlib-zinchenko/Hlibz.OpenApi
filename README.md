@@ -406,6 +406,14 @@ app.MapGroup("admin/cities").WithGroupName("LocationsAdmin")...;
   inside a library). Copy it as shown.
 - The configure callback runs after the group filter, so it can override `ShouldInclude`. It can
   tell the documents apart by `options.DocumentName`.
+- A definition with `EveryEndpoint = true` holds every endpoint, whatever its group name, or none:
+  a combined document next to the per-group ones, for a client generator that wants the whole
+  API. It names no `GroupName` (that throws at startup). Keep endpoints that aren't part of the
+  API out of it with `ExcludeFromDescription()`.
+
+  ```csharp
+  new OpenApiDocumentDefinition("locations-all", Title: "Locations (all)") { EveryEndpoint = true },
+  ```
 - Two documents with the same name throw an exception at startup.
 
 The returned list can feed a document picker, such as the one in

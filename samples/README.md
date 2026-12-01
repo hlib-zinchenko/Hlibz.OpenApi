@@ -17,7 +17,7 @@ showing that the API enforces what its documents say.
 
 | Feature | Where to look | Code |
 |---|---|---|
-| Several documents | **Atlas** holds `api/countries` and `api/cities`; **Atlas (Admin)** holds `api/admin`. The `/` redirect has no group name, so it's in neither. | `Documents`, `AddOpenApiDocuments` in `Program.cs`, each group's `WithGroupName` in `Endpoints/` |
+| Several documents | **Atlas** holds `api/countries` and `api/cities`; **Atlas (Admin)** holds `api/admin`; **Atlas (all)** holds both (`EveryEndpoint`). The `/` redirect has no group name, so it's in neither group's document, and `ExcludeFromDescription()` keeps it out of the combined one. | `Documents`, `AddOpenApiDocuments` in `Program.cs`, each group's `WithGroupName` in `Endpoints/` |
 | Strongly-typed IDs | `CountryDto.id` and `GET api/countries/{id}`: `uuid` strings. `CityDto.id` and `GET api/cities/{id}`: `int32`. The `countryId` filter: nullable `uuid`. `countryIds`: an array of `uuid`s. No `CountryId` or `CityId` component. | `Domain/CountryId.cs`, `Domain/CityId.cs` |
 | A rule with a keyword | `SuggestCityRequest.countryId`: `not: { const: "000…" }` and "Must not be the empty id.". `CreateCountryRequest.code`: `pattern: ^[A-Z]{2}$`. `borders` and the `codes`/`countryIds` filters: `uniqueItems`. | `Rules/` |
 | A rule in words only | The cross-field check on the city search, in the operation's description (an `[AsParameters]` type has no schema). `CreateCountryRequest.continent`: "Antarctica has no countries.", next to the shared `Continent` component, which stays clean. | `[OpenApiRule]` in `Domain/Models.cs` |
@@ -34,7 +34,7 @@ requests in the `.http` file get the `400`s the documents describe, as
 (`DemoAuthenticationHandler`) that accepts the credentials the documents name:
 `Authorization: Bearer demo-user` or `Bearer demo-admin`, and `X-Api-Key: demo-admin-key`.
 
-Every build also writes both documents to [`Atlas.Api/openapi`](Atlas.Api/openapi)
+Every build also writes the documents to [`Atlas.Api/openapi`](Atlas.Api/openapi)
 (`Microsoft.Extensions.ApiDescription.Server` and `OpenApiDocumentsDirectory` in
 `Atlas.Api.csproj`), so a client gets them without running the API. They're committed, and CI
 fails when a build changes them: keep them in step by building before you commit.

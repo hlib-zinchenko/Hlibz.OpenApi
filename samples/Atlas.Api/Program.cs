@@ -34,7 +34,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Member, policy => policy.RequireAuthenticatedUser())
     .AddPolicy(Policies.Admin, policy => policy.RequireRole("admin"));
 
-// Two documents, one per endpoint group name, configured once. The callback is the app's own
+// Three documents, one per endpoint group name and one of every endpoint, configured once. The callback is the app's own
 // AddOpenApi call, as Microsoft.AspNetCore.OpenApi's XML comment generator needs.
 IReadOnlyList<OpenApiDocumentDefinition> documents = builder.Services.AddOpenApiDocuments(
     Documents.All,
@@ -55,8 +55,8 @@ IReadOnlyList<OpenApiDocumentDefinition> documents = builder.Services.AddOpenApi
                     "A demo token: `demo-user` for any signed-in endpoint, `demo-admin` for the admin API.";
             });
 
-        // Only the admin API takes an API key, so only its document describes one.
-        if (options.DocumentName == Documents.Admin.Name)
+        // Only the admin API takes an API key, so only the documents holding it describe one.
+        if (options.DocumentName == Documents.Admin.Name || options.DocumentName == Documents.Everything.Name)
         {
             options.AddSecurity("ApiKey", new OpenApiSecurityScheme
             {
@@ -90,7 +90,8 @@ app.MapReDocDocuments(
         docs.AdditionalConfigJson = """{ "showExtensions": ["x-rules"] }""";
     });
 
-// No group name, so it's in neither document.
-app.MapGet("/", () => Results.Redirect("/api-docs"));
+// No group name, so it's in neither group's document; not part of the API, so not in the
+// document of every endpoint either.
+app.MapGet("/", () => Results.Redirect("/api-docs")).ExcludeFromDescription();
 
 await app.RunAsync();
