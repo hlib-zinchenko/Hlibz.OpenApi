@@ -10,7 +10,7 @@ Hlibz.UseCases, `src/Hlibz.OpenApi.Paging`, which publishes Hlibz.Paging, and
 `src/Hlibz.OpenApi.Results`, which publishes Hlibz.Results' typed errors (all below). The repo is named after the package family; a later
 `Hlibz.OpenApi.Swashbuckle` (filters) or a dependency-free `Hlibz.OpenApi.Rules`
 (`IOpenApiRule` + `RuleText`) would sit next to them. `OPENAPI_PACKAGE_FINDINGS.md` records why the
-package looks the way it does (what was ported from Lighthouse, what was dropped and why).
+package looks the way it does (what was ported from the app it came from, what was dropped and why).
 
 Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `OpenApiOptions`:
 
@@ -30,7 +30,7 @@ Public API, all in namespace `Hlibz.OpenApi`, each feature an extension on `Open
 - `AddXmlDocumentation()`: Hlibz.XmlDocs' `XmlDocumentation` (its own repo, a minimum; shared
   with Hlibz.XmlDocs.AI so MCP tool schemas say the same) reads `<summary>`s (and a record's
   `<param>`s, for its positional properties) from the XML file next to each assembly at runtime,
-  flattened to one line; ported from Lighthouse because Microsoft.AspNetCore.OpenApi's generator
+  flattened to one line; ported from a real project because Microsoft.AspNetCore.OpenApi's generator
   skips other assemblies, writes crefs with their member's type and keeps
   line breaks. An explicit `[Description]` (type, property, record constructor parameter,
   `[AsParameters]` property: `Internal/DescriptionAttributes`) wins over the summary and is
