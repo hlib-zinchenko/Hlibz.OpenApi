@@ -1,10 +1,10 @@
 # OpenAPI package: findings
 
-Notes for the proposed `Hlibz.AspNetCore.OpenApi.Extensions` package, drawn from Lighthouse's
-`src/Common/Lighthouse.Common.API/OpenApi` and from probes run on a scratch .NET 11 app
+Notes for the proposed `Hlibz.AspNetCore.OpenApi.Extensions` package, drawn from the OpenAPI code
+of a real project ("the source app" below) and from probes run on a scratch .NET 11 app
 (SDK 11.0.100, `Microsoft.AspNetCore.OpenApi` 11.0.0). Written 2026-11-12.
 
-Lighthouse targets **net10.0**. Everything below was checked on .NET 11 unless it says
+The source app targets **net10.0**. Everything below was checked on .NET 11 unless it says
 otherwise; recheck the items marked *(recheck on .NET 10)* before relying on them there.
 
 ## TL;DR
@@ -19,8 +19,8 @@ The package is worth building, but smaller than proposed and around a different 
 | "Gets or sets" / "Gets" prefix stripping | **Ship** as a tiny description-cleanup transformer; the rest of the XML code goes. |
 | XML documentation reader and transformers | ~~Drop: the built-in generator covers it.~~ **Ship** as `AddXmlDocumentation()`: it doesn't (see section 2). |
 | `PagedDataSchemaTransformer` | **Drop**: `PagedData`/`PagingMetadata` properties are `required` from Hlibz.Paging 1.0.0-preview.2. |
-| Module documents (`ApiModule`, `AddModuleOpenApiDocuments`) | **Split:** registering several documents goes in the OpenAPI package. ReDoc already takes the list. Endpoints only sets `WithGroupName`. Choosing the modules stays in Lighthouse. |
-| `SortableParameterOperationTransformer` | **Keep in Lighthouse** (tied to `BaseGetQuery`). |
+| Module documents (`ApiModule`, `AddModuleOpenApiDocuments`) | **Split:** registering several documents goes in the OpenAPI package. ReDoc already takes the list. Endpoints only sets `WithGroupName`. Choosing the modules stays in the source app. |
+| `SortableParameterOperationTransformer` | **Keep in the source app** (tied to `BaseGetQuery`). |
 | Document the `400` of endpoints `AddValidation()` validates | **Done: `AddValidationProblems()`.** .NET doesn't document it. |
 
 ## 1. Custom validation attributes can describe themselves in OpenAPI
@@ -136,12 +136,12 @@ Design notes:
 - Cross-field rules (`IValidatableObject`) have no property to sit on: a class-level
   `[Rule("End must not be earlier than Start.")]` could add text to the type's description.
 - Not yet checked: a property whose type is a `$ref`'d component schema. Its own description may
-  need the same `x-ref-description` handling Lighthouse's XML transformer has.
+  need the same `x-ref-description` handling the source app's XML transformer has.
 
-## 2. Built-in XML comments make most of Lighthouse's XML code redundant
+## 2. Built-in XML comments make most of the source app's XML code redundant
 
-> **Corrected (2026-11-13), after Lighthouse adopted 1.0.0-preview.1.** The verdict below was
-> wrong. On Lighthouse the generator lost 193 schema and 67 parameter descriptions, because it
+> **Corrected (2026-11-13), after the source app adopted 1.0.0-preview.1.** The verdict below was
+> wrong. In the source app the generator lost 193 schema and 67 parameter descriptions, because it
 > skips `internal` types (every request body and `[AsParameters]` query). It never reads other
 > assemblies' XML files (`ErrorResponse`, `ErrorCode` from Hlibz.Results), it writes a
 > `<see cref>` with its member's type ("Who `UserId?` AdminContactMessageListItemDto.CreatedBy
@@ -176,7 +176,7 @@ The transformer only marks every property of `PagedData<T>`/`PagingMetadata` as 
 Tested: C#'s `required` modifier already puts a property in the schema's `required` list
 (`public required int Total { get; init; }` → `"required": ["total", "items"]`; a non-`required`
 property was left out). Mark those properties `required` in
-`Lighthouse.Common.Core/Paging` and delete the transformer. *(recheck on .NET 10)*
+the source app's paging types and delete the transformer. *(recheck on .NET 10)*
 
 ## 4. What's worth shipping, and how
 
@@ -201,8 +201,8 @@ other scheme types).
 ### Module documents: split them three ways
 
 `AddModuleOpenApiDocuments` registers one `AddOpenApi(name)` per module, filtered by
-`ShouldInclude = d => d.GroupName == module.Name`. `ApiModule` derives modules from Lighthouse's
-`Lighthouse.<Module>.API` assembly names and from `EndpointDiscovery` (admin groups make a
+`ShouldInclude = d => d.GroupName == module.Name`. `ApiModule` derives modules from the source app's
+`<App>.<Module>.API` assembly names and from `EndpointDiscovery` (admin groups make a
 second, admin document).
 
 Package roles: each package works without the others.
@@ -219,16 +219,16 @@ This feature splits into the parts below:
 | Register several documents. Each document holds only its own group name's endpoints. One configure callback applies to all of them. The result is a name/title list. | `Hlibz.AspNetCore.OpenApi.Extensions` (broad) | Any minimal API or controller app can use it, and it needs `Microsoft.AspNetCore.OpenApi`. |
 | Give the documents to ReDoc's picker. | Already done: `MapReDocDocuments(list)` takes the list. | ReDoc doesn't reference `Microsoft.AspNetCore.OpenApi`. It also has a Swashbuckle flavour, so registering documents can't live there. |
 | Tag each endpoint group with its document name. | Nothing to ship: `ConfigureGroups(ctx => ctx.Builder.WithGroupName(...))` already does it. | `WithGroupName` is in the shared framework, so Endpoints stays free of NuGet dependencies. |
-| Choose modules: the assembly naming rule, plus an admin document for admin groups. | Lighthouse (`ApiModule`) | These are Lighthouse's own conventions. |
+| Choose modules: the assembly naming rule, plus an admin document for admin groups. | The source app (`ApiModule`) | These are the source app's own conventions. |
 
 Why the broad helper is worth shipping:
 - `AddOpenApi(name)` by default puts every endpoint without a group name into every document.
-- Lighthouse's group names (`LocationsAdmin`) differ from its document names
-  (`locations-admin`), so its document filter is custom.
-- Lighthouse repeats seven transformer registrations for each document.
+- The source app's group names (`OrdersAdmin`) differ from its document names
+  (`orders-admin`), so its document filter is custom.
+- The source app repeats seven transformer registrations for each document.
 
 A helper that fixes these three things, and returns the list it registered, is useful outside
-Lighthouse.
+the source app.
 
 ### Document the `400` of `AddValidation()`
 
@@ -251,7 +251,7 @@ attribute rules lead) or `Hlibz.AspNetCore.OpenApi.Transformers` say what it doe
 
 ## 5. Background: what `AddValidation()` and DataAnnotations do (tested)
 
-These shaped the verdicts above and the Lighthouse FluentValidation → DataAnnotations question.
+These shaped the verdicts above and the source app's FluentValidation → DataAnnotations question.
 
 **Schema keywords from built-in attributes**, on body properties and query parameters (including
 `[AsParameters]` properties):
@@ -278,7 +278,7 @@ Other facts:
   it's a plain class library).
 - The `400` body is `HttpValidationProblemDetails`, written through `IProblemDetailsService`.
   `CustomizeProblemDetails` saw it, so a custom `IProblemDetailsWriter` can produce another shape
-  (such as Lighthouse's `ErrorResponse`). Keys are C# property names (`Pages`), not JSON names.
+  (such as the source app's `ErrorResponse`). Keys are C# property names (`Pages`), not JSON names.
 - Default messages format numbers with the server's culture
   ("between 0 and 1,7976931348623157E+308"); set `ErrorMessage`.
 - `const decimal` limits (`MoneyLimits.MaxAmount`) can't be attribute arguments; `[Range]` needs
