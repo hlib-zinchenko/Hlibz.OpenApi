@@ -53,6 +53,12 @@ public sealed class UseCaseOpenApiOptions
         ResultStatus.Conflict => StatusCodes.Status409Conflict,
         ResultStatus.Unavailable => StatusCodes.Status503ServiceUnavailable,
         ResultStatus.TooManyRequests => StatusCodes.Status429TooManyRequests,
+        ResultStatus.PaymentRequired => StatusCodes.Status402PaymentRequired,
+        ResultStatus.Gone => StatusCodes.Status410Gone,
+        ResultStatus.PreconditionFailed => StatusCodes.Status412PreconditionFailed,
+        ResultStatus.Locked => StatusCodes.Status423Locked,
+        ResultStatus.BadGateway => StatusCodes.Status502BadGateway,
+        ResultStatus.GatewayTimeout => StatusCodes.Status504GatewayTimeout,
         _ => StatusCodes.Status400BadRequest,
     };
 }

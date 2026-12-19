@@ -16,7 +16,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <!-- Direct, as in an app: its handler generator runs on this project's use cases. -->
     <PackageReference Include="Hlibz.UseCases" />
-    <PackageReference Include="Hlibz.Results.AspNetCore" />
+    <!-- The defaults DefaultStatusCodeOf copies; newer than Hlibz.OpenApi.Results' minimum. -->
+    <PackageReference Include="Hlibz.Results.AspNetCore" VersionOverride="3.1.0" />
   </ItemGroup>
 
   <ItemGroup>

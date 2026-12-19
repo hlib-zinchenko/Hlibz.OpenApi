@@ -10,6 +10,11 @@
         <PackageVersion Include="Hlibz.XmlDocs" Version="1.0.0" />
         <!-- Hlibz.OpenApi.UseCases: the use cases it publishes. A minimum, packed as ">=". -->
         <PackageVersion Include="Hlibz.UseCases" Version="2.0.0" />
+        <!--
+            Hlibz.OpenApi.UseCases: the ResultStatus values its default status codes name, newer
+            than the one Hlibz.UseCases asks for. A minimum, packed as ">=".
+        -->
+        <PackageVersion Include="Hlibz.Results" Version="3.1.0" />
         <!-- Hlibz.OpenApi.Paging: the attribute it describes. A minimum, packed as ">=". -->
         <PackageVersion Include="Hlibz.Paging" Version="1.1.1" />
         <!--
