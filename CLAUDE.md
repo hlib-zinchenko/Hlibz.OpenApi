@@ -85,8 +85,8 @@ models into their properties, any other throws, since Microsoft.OpenApi writes
 (`UseCaseOpenApiOptions`) on operations whose handler method takes a use case handler whose use
 case `IUseCaseCatalog` says can fail validation, plus a response per status code of the ambient
 errors its filters declare (`IUseCaseCatalog.ErrorsOf` minus the error set and
-`ValidationFailed`; `UseCaseOpenApiOptions.StatusCodeOf`, Hlibz.Results.AspNetCore's defaults,
-since this package doesn't reference it; `ErrorResponseType`); the body, unless
+`ValidationFailed`; `UseCaseOpenApiOptions.StatusCodeOf`, Hlibz.Results.AspNetCore's defaults copied,
+since this package doesn't reference it, and a test compares them for every `ResultStatus`; `ErrorResponseType`); the body, unless
 `ValidationResponseType`/`ErrorResponseType` is set, is `ErrorBodyOf(context)` (with its content type) else
 `HttpValidationProblemDetails` (matched against `UseCaseDescriptor.HandlerType`,
 no `GetInterfaces`, so it stays trimming-safe). It was a proof of concept in the Hlibz.UseCases
