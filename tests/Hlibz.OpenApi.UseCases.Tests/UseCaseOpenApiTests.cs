@@ -390,6 +390,20 @@ public sealed class UseCaseOpenApiTests
         Assert.False(responses.TryGetProperty("409", out _));
     }
 
+    [Fact]
+    public void DefaultStatusCodeOf_ForEveryFailure_MatchesResultHttpOptionsDefaults()
+    {
+        Dictionary<ResultStatus, int> expected = new ResultHttpOptions().StatusCodes
+            .Where(entry => entry.Key != ResultStatus.Success)
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
+
+        Dictionary<ResultStatus, int> actual = Enum.GetValues<ResultStatus>()
+            .Where(status => status != ResultStatus.Success)
+            .ToDictionary(status => status, UseCaseOpenApiOptions.DefaultStatusCodeOf);
+
+        Assert.Equal(expected, actual);
+    }
+
     private static void MapBasket(WebApplication app) =>
         app.MapPost(
             "basket",

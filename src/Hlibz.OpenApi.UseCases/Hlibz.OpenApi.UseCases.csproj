@@ -13,6 +13,8 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Hlibz.UseCases" />
+    <!-- Direct: DefaultStatusCodeOf names statuses newer than Hlibz.UseCases' minimum. -->
+    <PackageReference Include="Hlibz.Results" />
   </ItemGroup>
 
   <!-- Packed as a dependency on the same version: every package here is released together. -->
