@@ -38,14 +38,14 @@ internal static class CityEndpoints
     {
         HashSet<CountryId>? countries = query.Codes is null
             ? null
-            : store.Countries
+            : store.ListCountries()
                 .Where(country => query.Codes.Contains(country.Code, StringComparer.Ordinal))
                 .Select(country => country.Id)
                 .ToHashSet();
 
         IReadOnlyList<CityDto> cities =
         [
-            .. store.Cities
+            .. store.ListCities()
                 .Where(city => query.CountryId is null || city.CountryId == query.CountryId)
                 .Where(city => query.CountryIds is null || query.CountryIds.Contains(city.CountryId))
                 .Where(city => countries is null || countries.Contains(city.CountryId))
