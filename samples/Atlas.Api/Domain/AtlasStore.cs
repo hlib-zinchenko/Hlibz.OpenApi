@@ -29,20 +29,20 @@ internal sealed class AtlasStore
         AddCity(chile.Id, "Valparaíso", null, isCapital: false);
     }
 
-    public IReadOnlyList<CountryDto> Countries =>
+    public int PendingSuggestions => _suggestions.Count;
+
+    public IReadOnlyList<CountryDto> ListCountries() =>
         [.. _countries.Values.OrderBy(country => country.Name, StringComparer.Ordinal)];
 
-    public IReadOnlyList<CityDto> Cities =>
+    public IReadOnlyList<CityDto> ListCities() =>
         [.. _cities.Values.OrderBy(city => city.Id.Value)];
-
-    public int PendingSuggestions => _suggestions.Count;
 
     public CountryDto? FindCountry(CountryId id) => _countries.GetValueOrDefault(id);
 
     public CityDto? FindCity(CityId id) => _cities.GetValueOrDefault(id);
 
     public IReadOnlyList<CityDto> CitiesOf(CountryId countryId) =>
-        [.. Cities.Where(city => city.CountryId == countryId)];
+        [.. ListCities().Where(city => city.CountryId == countryId)];
 
     public void RemoveCountry(CountryId id) => _countries.TryRemove(id, out _);
 

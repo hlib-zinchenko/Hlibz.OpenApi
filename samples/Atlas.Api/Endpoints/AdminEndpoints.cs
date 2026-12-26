@@ -112,7 +112,7 @@ internal static class AdminEndpoints
     /// <remarks>Gets how many countries, cities and pending suggestions the atlas holds. Open to everyone, as a health check.</remarks>
     internal static Ok<AdminStatusDto> GetStatus([FromServices] AtlasStore store) =>
         TypedResults.Ok(new AdminStatusDto(
-            store.Countries.Count,
-            store.Cities.Count,
+            store.ListCountries().Count,
+            store.ListCities().Count,
             store.PendingSuggestions));
 }

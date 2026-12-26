@@ -31,7 +31,7 @@ internal static class CountryEndpoints
     /// <summary>Gets every country.</summary>
     /// <remarks>Gets every country in the atlas, sorted by name.</remarks>
     internal static Ok<IReadOnlyList<CountryDto>> GetCountries([FromServices] AtlasStore store) =>
-        TypedResults.Ok(store.Countries);
+        TypedResults.Ok(store.ListCountries());
 
     // The {id} route parameter is a CountryId, bound through its TryParse: AddStronglyTypedIds()
     // documents it as a uuid string, not the bare string ASP.NET Core would. The 404 is
